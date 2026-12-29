@@ -13,7 +13,7 @@ from autocad_mcp.server import tool_definitions
 class Contracts(unittest.TestCase):
     def test_all_tools_forbid_unknown_fields(self):
         tools = tool_definitions()
-        self.assertEqual(len(tools), 21)
+        self.assertEqual(len(tools), 27)
         for tool in tools:
             self.assertIs(tool.inputSchema["additionalProperties"], False, tool.name)
 
