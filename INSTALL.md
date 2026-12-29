@@ -1,6 +1,6 @@
 # 安装与连接 Codex Desktop
 
-适用于 **v0.2.0 beta**。这是接收者的安装指南，不表示你的电脑已经配置成功。全部命令在正常 Windows 桌面的 PowerShell 中运行，不是在 CAD 命令行中运行。
+适用于 **v0.3.0 beta**。这是接收者的安装指南，不表示你的电脑已经配置成功。全部命令在正常 Windows 桌面的 PowerShell 中运行，不是在 CAD 命令行中运行。
 
 ## 1. 准备条件
 
@@ -41,7 +41,7 @@ py -3.12 -m venv .venv
 & .\.venv\Scripts\python.exe -B -m unittest discover -s examples/Python -v
 ```
 
-应列出 **21** 个工具（包括 `acad_create_hatch`），包内两组测试分别为 **33** 和 **6** 项。这些检查不启动 CAD、不连接真实图纸；测试在临时目录使用模拟对象，不能代替实机验收。
+应列出 **27** 个工具（包括 `acad_create_hatch`），包内两组测试分别为 **59** 和 **6** 项。这些检查不启动 CAD、不连接真实图纸；测试在临时目录使用模拟对象，不能代替实机验收。
 
 ## 4. 配置 Codex Desktop（两种方式选一种）
 
@@ -137,3 +137,8 @@ PYTHONDONTWRITEBYTECODE = "1"
 停止使用时，先备份自己的 Codex 配置，再只删除自己添加的 `autocad2024` 配置段并重新连接客户端；不要影响其他 MCP。删除工程前自行保留其中新生成的图纸。日志、台账和注册配置备份可能含接收者自己的路径、图纸内容或其他敏感配置，不要直接转发，详见 [隐私说明](PRIVACY.md)。
 
 Python 环境参考：[Python 3.12 venv 官方文档](https://docs.python.org/3.12/library/venv.html)。
+
+
+## v0.3.0 标注样式更新
+
+本次增加 6 个样式工具，总数 27。原有核心 33 项与新增 26 项测试合计 59 项；另有 Python 探针 6 项。接口、限制及实机验收方法见 [DIMSTYLES.md](docs/DIMSTYLES.md)。更新源码后重启本地 MCP 进程；无需新增依赖。scripts/dimstyle_smoke.py 默认只做协议/输入检查，只有显式 --exercise 才会创建独立未保存测试图。不要在用户原图上测试写入。

@@ -1,9 +1,9 @@
 {
   "project": "AutoCAD 2024 MCP",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "channel": "beta",
-  "created_utc": "2026-12-29T11:17:53.963507+00:00",
-  "tool_count": 21,
+  "created_utc": "2026-12-29T13:49:01.816750+00:00",
+  "tool_count": 27,
   "hatch_real_cad_acceptance": "pending",
   "manifest_scope": "All payload files; MANIFEST.json itself is excluded to avoid recursion.",
   "files": [
@@ -13,24 +13,14 @@
       "sha256": "eac2a48450f1ab9421c782db83394211edc45729f728e8cfb15f3956eeb1219f"
     },
     {
-      "path": "INSTALL.md",
-      "size": 8653,
-      "sha256": "6153a1a7d5b2129ca323fd614dbb91903edf8eb6b580ee7ceddfd71447a01d7a"
-    },
-    {
-      "path": "PRIVACY.md",
-      "size": 2384,
-      "sha256": "4bee3c64fc5e0b42bcaea46452a01dee28005313be0e891b16a2eab1da593b76"
-    },
-    {
-      "path": "README.md",
-      "size": 3484,
-      "sha256": "5bea2843d3a75b1818ca97f913747273fc0791bea4a04d1a1f24e780bcd0f850"
-    },
-    {
       "path": "codex_mcp.example.toml",
       "size": 459,
       "sha256": "d318bd0e909ff8d21b439c93ca36c714793ff5f5024b660c10156fab01559549"
+    },
+    {
+      "path": "docs/DIMSTYLES.md",
+      "size": 11275,
+      "sha256": "8613180053d36a03930ff3a1105ad5a71f2dabe350c2289c08ebc235a7a0fa4f"
     },
     {
       "path": "docs/HATCH.md",
@@ -48,6 +38,21 @@
       "sha256": "64b88918ac5412148ffba29f4111dd876401ddfd0fa71ab0b781ac60084cec98"
     },
     {
+      "path": "INSTALL.md",
+      "size": 9261,
+      "sha256": "dde79978998553eaf6eaa72d018beac3cdea2ed4be4d309815a130a3c29d8aec"
+    },
+    {
+      "path": "PRIVACY.md",
+      "size": 2410,
+      "sha256": "f9eb0d19305aca1568c81c578afc9eb54adad04726964835cbdf0a5edaf8101e"
+    },
+    {
+      "path": "README.md",
+      "size": 4132,
+      "sha256": "d0c79fd4be95638828b73c7902684529277d0d0aebb06839889f19839f0bfd7f"
+    },
+    {
       "path": "requirements.txt",
       "size": 50,
       "sha256": "915e7f8fbf65071893017001bc3d235d503324ac32d1f4f832a49f521f79ef83"
@@ -59,8 +64,13 @@
     },
     {
       "path": "scripts/check_codex_connection.py",
-      "size": 4387,
-      "sha256": "5171bec8e770286cb52df7faeeecf793cefacfe422a7d168f51cd3c0c485f2b2"
+      "size": 4481,
+      "sha256": "42b915d74dcecee7ad83cf64c3badb6a61c531d8a54b5493e7a7546381337c0a"
+    },
+    {
+      "path": "scripts/dimstyle_smoke.py",
+      "size": 9976,
+      "sha256": "cb82e39431f847d0ab7284265ba5405c6c4e6392279193b729fa222285013559"
     },
     {
       "path": "scripts/hatch_smoke.py",
@@ -69,8 +79,8 @@
     },
     {
       "path": "scripts/mcp_smoke.py",
-      "size": 8254,
-      "sha256": "6bd60e9aaf80d5651368ea8bf1d4ca1356c6e4ac945ac687f5f12da174d62000"
+      "size": 8388,
+      "sha256": "f0174b2dcac445008653d4e2284c3f4f10c350db2c601ce297322054ab6b0a50"
     },
     {
       "path": "scripts/register_codex.py",
@@ -80,12 +90,17 @@
     {
       "path": "src/autocad_mcp/__init__.py",
       "size": 103,
-      "sha256": "6fc9cd76991a7188f89d60d549d43761608e496f031913f3f04d5c67364be365"
+      "sha256": "95a45a46f185c7cd20994955b64e132d0a7b80ca06faccdafdde6106ddda800c"
     },
     {
       "path": "src/autocad_mcp/backend.py",
-      "size": 32410,
-      "sha256": "b030961c9cef8f3098cb13642e5f0d744a4af6d5c4a16fd65ce2754e343210bf"
+      "size": 47139,
+      "sha256": "31310a65e48b0688b072298a6c654d387e082536521bb173c31423e6dd0ad8b1"
+    },
+    {
+      "path": "src/autocad_mcp/dimstyles.py",
+      "size": 1090,
+      "sha256": "863a6f8c51c44482cf5b6ccebbe494829fa289ffb555c00d256878b6eb63c0f3"
     },
     {
       "path": "src/autocad_mcp/hatch_geometry.py",
@@ -94,13 +109,13 @@
     },
     {
       "path": "src/autocad_mcp/models.py",
-      "size": 6846,
-      "sha256": "18e0996dd3734e675269fc9b9758e3cdf35c00e8fdabf0d8767f922160dd4df5"
+      "size": 10105,
+      "sha256": "1061c4c35b788255ed5f616faa201a3de3eace7cf26ec06554c1796a24f20b30"
     },
     {
       "path": "src/autocad_mcp/server.py",
-      "size": 8962,
-      "sha256": "5980f1d9052a9090a1ad8f54c8c5dab963a177f530f0e8d92c5a4917a030c27e"
+      "size": 11042,
+      "sha256": "80aa2b5d1fa08c5bec5eb18af3472df07004dec062c8c0e4ef04979b1885a510"
     },
     {
       "path": "src/autocad_mcp/storage.py",
@@ -119,13 +134,24 @@
     },
     {
       "path": "tests/test_contracts.py",
-      "size": 4086,
-      "sha256": "456f4864fe61133c9251165e2ecd75f5fa61b9f0032194afee487598c1edc41f"
+      "size": 4163,
+      "sha256": "c655ce35a8ddf3e07c9a5237d9d73206837cf02d8ff62d407a87b5fcc40c3415"
+    },
+    {
+      "path": "tests/test_dimstyles.py",
+      "size": 20475,
+      "sha256": "dd9a1a49b7f5657b401edf045bd80ab1b3f8171abf01aa6cef19e67435b643eb"
     },
     {
       "path": "tests/test_hatch.py",
       "size": 9643,
       "sha256": "bdcc06b7f6dadc67c5ddecd1153b904d974b52184813d464aeee902adf8cf644"
     }
-  ]
+  ],
+  "dimstyle_real_cad_acceptance": "passed_on_developer_machine_new_unsaved_drawing",
+  "offline_tests": {
+    "core": 59,
+    "python_probe": 6,
+    "total": 65
+  }
 }
