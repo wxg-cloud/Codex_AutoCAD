@@ -25,7 +25,7 @@ async def run(exercise=False):
             report["server"] = init.serverInfo.model_dump()
             tools = await client.list_tools()
             report["tool_count"] = len(tools.tools)
-            assert len(tools.tools) == 21
+            assert len(tools.tools) == 27
 
             async def call(name, arguments=None, error=None):
                 result = await client.call_tool(name, arguments or {})

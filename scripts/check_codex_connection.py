@@ -54,7 +54,7 @@ async def check(tools_only=False):
         inventory = await rpc("mcpServerStatus/list", {"serverName": "autocad2024", "threadId": thread_id})
         servers = inventory["data"]
         target = next(s for s in servers if s["name"] == "autocad2024")
-        assert len(target["tools"]) == 21, target
+        assert len(target["tools"]) == 27, target
         assert any("acad_create_hatch" in str(t) for t in target["tools"]), target
         status = None if tools_only else await rpc("mcpServer/tool/call", {"threadId": thread_id, "server": "autocad2024", "tool": "acad_status", "arguments": {}})
         # Keep the exact native response shape for reviewers.
