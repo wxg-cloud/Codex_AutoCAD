@@ -1,0 +1,131 @@
+{
+  "project": "AutoCAD 2024 MCP",
+  "version": "0.2.0",
+  "channel": "beta",
+  "created_utc": "2026-12-29T11:17:53.963507+00:00",
+  "tool_count": 21,
+  "hatch_real_cad_acceptance": "pending",
+  "manifest_scope": "All payload files; MANIFEST.json itself is excluded to avoid recursion.",
+  "files": [
+    {
+      "path": ".gitignore",
+      "size": 167,
+      "sha256": "eac2a48450f1ab9421c782db83394211edc45729f728e8cfb15f3956eeb1219f"
+    },
+    {
+      "path": "INSTALL.md",
+      "size": 8653,
+      "sha256": "6153a1a7d5b2129ca323fd614dbb91903edf8eb6b580ee7ceddfd71447a01d7a"
+    },
+    {
+      "path": "PRIVACY.md",
+      "size": 2384,
+      "sha256": "4bee3c64fc5e0b42bcaea46452a01dee28005313be0e891b16a2eab1da593b76"
+    },
+    {
+      "path": "README.md",
+      "size": 3484,
+      "sha256": "5bea2843d3a75b1818ca97f913747273fc0791bea4a04d1a1f24e780bcd0f850"
+    },
+    {
+      "path": "codex_mcp.example.toml",
+      "size": 459,
+      "sha256": "d318bd0e909ff8d21b439c93ca36c714793ff5f5024b660c10156fab01559549"
+    },
+    {
+      "path": "docs/HATCH.md",
+      "size": 3115,
+      "sha256": "fc5efa5a04f0a6b71da9232e236ac851ccf2c51687fdc0283079b5f69d276a46"
+    },
+    {
+      "path": "examples/Python/probe.py",
+      "size": 3908,
+      "sha256": "da297e801e5124c68a774a0dde43cc4312d3341afb1f520082886b88e8870408"
+    },
+    {
+      "path": "examples/Python/test_probe.py",
+      "size": 2570,
+      "sha256": "64b88918ac5412148ffba29f4111dd876401ddfd0fa71ab0b781ac60084cec98"
+    },
+    {
+      "path": "requirements.txt",
+      "size": 50,
+      "sha256": "915e7f8fbf65071893017001bc3d235d503324ac32d1f4f832a49f521f79ef83"
+    },
+    {
+      "path": "run_server.py",
+      "size": 252,
+      "sha256": "7bacca93ca92a42c0c44f10ab00783acd52e857e9d3035bbc8c7335607d2b86f"
+    },
+    {
+      "path": "scripts/check_codex_connection.py",
+      "size": 4387,
+      "sha256": "5171bec8e770286cb52df7faeeecf793cefacfe422a7d168f51cd3c0c485f2b2"
+    },
+    {
+      "path": "scripts/hatch_smoke.py",
+      "size": 7990,
+      "sha256": "363a1a326540cef4963a010c05a3dbc32cb4c1872f2b803dac802a7b0059e80b"
+    },
+    {
+      "path": "scripts/mcp_smoke.py",
+      "size": 8254,
+      "sha256": "6bd60e9aaf80d5651368ea8bf1d4ca1356c6e4ac945ac687f5f12da174d62000"
+    },
+    {
+      "path": "scripts/register_codex.py",
+      "size": 3760,
+      "sha256": "b1c84acf0f610ad151b4fd3967046d494b178d47a63998d4e456198f569f5957"
+    },
+    {
+      "path": "src/autocad_mcp/__init__.py",
+      "size": 103,
+      "sha256": "6fc9cd76991a7188f89d60d549d43761608e496f031913f3f04d5c67364be365"
+    },
+    {
+      "path": "src/autocad_mcp/backend.py",
+      "size": 32410,
+      "sha256": "b030961c9cef8f3098cb13642e5f0d744a4af6d5c4a16fd65ce2754e343210bf"
+    },
+    {
+      "path": "src/autocad_mcp/hatch_geometry.py",
+      "size": 2587,
+      "sha256": "4cb3b717f31b8fa5a41637a7a1584d862734973626c6065a0c84b5283eec439b"
+    },
+    {
+      "path": "src/autocad_mcp/models.py",
+      "size": 6846,
+      "sha256": "18e0996dd3734e675269fc9b9758e3cdf35c00e8fdabf0d8767f922160dd4df5"
+    },
+    {
+      "path": "src/autocad_mcp/server.py",
+      "size": 8962,
+      "sha256": "5980f1d9052a9090a1ad8f54c8c5dab963a177f530f0e8d92c5a4917a030c27e"
+    },
+    {
+      "path": "src/autocad_mcp/storage.py",
+      "size": 2783,
+      "sha256": "67d1c5b8f5b320338b1eac3d99f0ee0289c0bce8f0ff46104d88912ab7151e42"
+    },
+    {
+      "path": "src/autocad_mcp/windows.py",
+      "size": 2415,
+      "sha256": "aa9fa18e28d2bc4acff184e94c56adbd51f87d9d180a8a485d6fcc81a4f75802"
+    },
+    {
+      "path": "tests/test_backend.py",
+      "size": 8186,
+      "sha256": "1759bc8bb3640339e2162c434ee8f9bda8f7804c3dec5038d481387f71126332"
+    },
+    {
+      "path": "tests/test_contracts.py",
+      "size": 4086,
+      "sha256": "456f4864fe61133c9251165e2ecd75f5fa61b9f0032194afee487598c1edc41f"
+    },
+    {
+      "path": "tests/test_hatch.py",
+      "size": 9643,
+      "sha256": "bdcc06b7f6dadc67c5ddecd1153b904d974b52184813d464aeee902adf8cf644"
+    }
+  ]
+}

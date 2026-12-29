@@ -1,0 +1,10 @@
+# Replace every D:/AutoCAD-MCP path with your own extracted project directory.
+# Back up your existing Codex config and append only these tables.
+# Do NOT replace the whole config or duplicate an existing autocad2024 table.
+[mcp_servers.autocad2024]
+command = "D:/AutoCAD-MCP/.venv/Scripts/python.exe"
+args = ["-B", "D:/AutoCAD-MCP/run_server.py", "--workspace", "D:/AutoCAD-MCP"]
+
+[mcp_servers.autocad2024.env]
+PYTHONUTF8 = "1"
+PYTHONDONTWRITEBYTECODE = "1"
