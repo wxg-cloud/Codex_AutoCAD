@@ -2,7 +2,7 @@
 from typing import Annotated, Literal
 import math
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import AfterValidator, BeforeValidator, BaseModel, ConfigDict, Field, model_validator
 
 Number = Annotated[float, Field(strict=True, allow_inf_nan=False, ge=-1e9, le=1e9)]
 Positive = Annotated[float, Field(strict=True, allow_inf_nan=False, gt=0, le=1e9)]
@@ -17,6 +17,22 @@ WEIGHTS = {-3, -2, -1, 0, 5, 9, 13, 15, 18, 20, 25, 30, 35, 40, 50, 53, 60, 70, 
 
 class Arguments(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
+
+
+def symbol_name(value):
+    if value.strip() != value or any(ord(c) < 32 or c in '<>/\\":;?*|=,`' for c in value):
+        raise ValueError("Invalid local style name (xref-dependent names are not supported)")
+    return value
+
+DimStyleName = Annotated[Name, AfterValidator(symbol_name)]
+
+
+def explicit_true(value):
+    if value is not True:
+        raise ValueError("Explicit boolean true confirmation is required")
+    return value
+
+Confirmation = Annotated[Literal[True], BeforeValidator(explicit_true)]
 
 
 class Drawing(Arguments):
@@ -139,6 +155,7 @@ class Dimension(Geometry):
     p1: Point
     p2: Point
     text_position: Point
+    style_name: DimStyleName | None = None
 
     @model_validator(mode="after")
     def distinct(self):
@@ -172,6 +189,66 @@ class Hatch(Geometry):
 class Edit(Write):
     handle: Annotated[str, Field(pattern=r"^[0-9A-Fa-f]{1,16}$")]
     expected_fingerprint: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$", description="Fingerprint returned by acad_get_entity, used to detect intervening edits.")]
+
+
+Nonnegative = Annotated[float, Field(strict=True, allow_inf_nan=False, ge=0, le=1e9)]
+DimColor = Annotated[int, Field(ge=0, le=256, description="ACI 1..255, 0=ByBlock, 256=ByLayer.")]
+
+
+class DimSettings(Arguments):
+    text_height: Positive | None = None
+    arrowhead_size: Nonnegative | None = None
+    scale_factor: Positive | None = Field(default=None, description="Overall dimension scale, NOT measurement conversion. Positive non-annotative styles only.")
+    primary_units_precision: Annotated[int, Field(ge=0, le=8)] | None = None
+    extension_line_offset: Nonnegative | None = None
+    extension_line_extend: Nonnegative | None = None
+    text_gap: Nonnegative | None = None
+    linear_scale_factor: Positive | None = Field(default=None, description="Measurement multiplier, NOT overall display scale.")
+    dimension_line_color: DimColor | None = None
+    extension_line_color: DimColor | None = None
+    text_color: DimColor | None = None
+    text_style: DimStyleName | None = Field(default=None, description="Existing variable-height text style; does not create fonts/styles.")
+
+    @model_validator(mode="after")
+    def no_null_patches(self):
+        if any(getattr(self, f) is None for f in self.model_fields_set):
+            raise ValueError("Omit unchanged settings; explicit null is not a patch")
+        return self
+
+
+class DimPatch(DimSettings):
+    @model_validator(mode="after")
+    def nonempty(self):
+        if not self.model_fields_set:
+            raise ValueError("Provide at least one supported setting")
+        return self
+
+
+class InspectDimStyle(Write):
+    name: DimStyleName
+    units: Units
+
+
+class CreateDimStyle(InspectDimStyle):
+    base_style: DimStyleName
+    settings: DimSettings = Field(default_factory=DimSettings)
+
+
+class ModifyDimStyle(InspectDimStyle):
+    settings: DimPatch
+    expected_supported_fingerprint: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$", description="From acad_inspect_dimstyle. Covers ONLY the 12 supported settings plus name/handle, not every DIM variable.")]
+    confirm_shared_update: Confirmation = Field(description="Required: modifying a shared named style can change all dimensions referencing it, in all spaces.")
+
+
+class SetDimStyle(Write):
+    name: DimStyleName
+    confirm_reset_document_overrides: Confirmation = Field(description="Switching the current style may discard current document DIM overrides; existing entities are not reassigned.")
+
+
+class ApplyDimStyle(Edit):
+    name: DimStyleName
+    units: Units
+    confirm_reset_entity_overrides: Confirmation = Field(description="StyleName reassignment can reset entity overrides. Applies to one model-space aligned dimension only.")
 
 
 class Move(Edit):

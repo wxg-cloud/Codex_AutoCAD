@@ -1,5 +1,6 @@
 """Bound-document ActiveX operations. Never operate by looking up ActiveDocument."""
 from dataclasses import dataclass
+from contextlib import contextmanager
 from pathlib import Path
 import json
 import math
@@ -9,6 +10,7 @@ import uuid
 from . import windows
 from .models import UNITS
 from .hatch_geometry import polygon_metrics
+from .dimstyles import DIM_FIELDS, effective_settings
 from .storage import Journal, copy_exclusive, digest, file_digest
 
 
@@ -199,13 +201,15 @@ class Backend:
                   "AcDbArc": ("Center", "Radius", "StartAngle", "EndAngle", "Normal"),
                   "AcDbPolyline": ("Coordinates", "Closed", "Elevation", "Normal"),
                   "AcDbText": ("TextString", "InsertionPoint", "Height"),
-                  "AcDbAlignedDimension": ("Measurement", "TextPosition"),
+                  "AcDbAlignedDimension": ("Measurement", "TextPosition", "ExtLine1Point", "ExtLine2Point", "Normal", "StyleName"),
                   "AcDbHatch": ("PatternName", "PatternType", "PatternScale", "PatternAngle",
                                 "AssociativeHatch", "NumberOfLoops", "Area", "Normal",
                                 "Elevation", "HatchStyle", "HatchObjectType", "Color")}
         for attr in fields.get(kind, ()):
             value = getattr(entity, attr)
             data[attr] = list(value) if isinstance(value, tuple) else value
+        if kind == "AcDbAlignedDimension":
+            data["effective_settings"] = effective_settings(entity)
         if "Normal" in data and not close_enough(data["Normal"], [0, 0, 1]):
             data["supported_plane"] = False
         data["fingerprint"] = digest(data)
@@ -303,6 +307,228 @@ class Backend:
         b = self._bound(drawing_id, generation)
         return {"entity": self._entity(b, handle)[1]}
 
+    def _dimstyle(self, doc, name):
+        for i in range(int(doc.DimStyles.Count)):
+            style = doc.DimStyles.Item(i)
+            if str(style.Name).casefold() == name.casefold():
+                return style
+        raise CadError("DIMSTYLE_NOT_FOUND", "Named dimension style does not exist.", name=name)
+
+    @staticmethod
+    def _dim_context(doc):
+        return {"active_style": str(doc.ActiveDimStyle.Name),
+                "supported_document_settings": {key: doc.GetVariable(var) for key, (_, var) in DIM_FIELDS.items()}}
+
+    def list_dimstyles(self, drawing_id, generation, offset, limit):
+        b = self._bound(drawing_id, generation)
+        total = int(b.doc.DimStyles.Count)
+        current = str(b.doc.ActiveDimStyle.Name)
+        items = []
+        for i in range(offset, min(offset + limit, total)):
+            s = b.doc.DimStyles.Item(i)
+            items.append({"name": str(s.Name), "handle": str(s.Handle),
+                          "is_current": str(s.Name).casefold() == current.casefold()})
+        return {"items": items, "total": total, **self._dim_context(b.doc),
+                "next_offset": offset + len(items) if offset + len(items) < total else None,
+                "note": "Document settings can include overrides; they are NOT named-style settings. Use acad_inspect_dimstyle on a writable working drawing for named settings."}
+
+    @contextmanager
+    def _temporary_dimension(self, b, style):
+        # ActiveX AddDimAligned uses the named active style WITHOUT document DIM overrides.
+        # Setting StyleName on this fresh object selects another named style, without
+        # switching ActiveDimStyle or setting any document system variables.
+        self._layer(b.doc, str(b.doc.ActiveLayer.Name))
+        count = int(b.doc.ModelSpace.Count)
+        points = [self._point(p) for p in ([0, 0, 0], [1, 0, 0], [0.5, 1, 0])]
+        self.stage = "create_temporary_dimension"
+        entry = {"handle": None, "deleted": False, "model_count_before": count}
+        self.recovery.setdefault("temporary_dimensions", []).append(entry)
+        e = b.doc.ModelSpace.AddDimAligned(*points)
+        try:
+            entry["handle"] = str(e.Handle)
+            self.known_handles.append(entry["handle"])
+            e.StyleName = str(style.Name)
+            e.Update()
+            if str(e.StyleName).casefold() != str(style.Name).casefold():
+                raise CadError("READBACK_FAILED", "Temporary dimension did not use requested named style.")
+            yield e
+        finally:
+            previous_stage = self.stage
+            self.stage = "cleanup_temporary_dimension"
+            try:
+                e.Delete()
+                entry["deleted"] = True
+                if int(b.doc.ModelSpace.Count) != count:
+                    raise RuntimeError("Model-space count differs after temporary dimension cleanup")
+            except Exception as exc:
+                entry["cleanup_error"] = str(exc)
+                raise CadError("TEMP_CLEANUP_FAILED", "Temporary dimension cleanup was not verified; inspect recovery handles.") from exc
+            self.stage = previous_stage
+
+    @staticmethod
+    def _style_settings(style, entity):
+        data = {"name": str(style.Name), "handle": str(style.Handle),
+                "settings": effective_settings(entity)}
+        return {**data, "supported_fingerprint": digest(data),
+                "fingerprint_scope": "Name, handle and the 12 supported aligned-dimension settings ONLY; not a full style revision."}
+
+    def inspect_dimstyle(self, drawing_id, generation, name, units):
+        b = self._bound(drawing_id, generation, True, units)
+        style = self._dimstyle(b.doc, name)
+        context = self._dim_context(b.doc)
+        with self._temporary_dimension(b, style) as e:
+            data = self._style_settings(style, e)
+        if context != self._dim_context(b.doc):
+            raise CadError("READBACK_FAILED", "Document DIM context changed during style inspection.")
+        return {"style": data, "saved": False, "temporary_dimension_deleted": True,
+                "note": "Inspection creates/deletes a temporary aligned dimension; it can mark the drawing modified and add undo history."}
+
+    @staticmethod
+    def _text_style(doc, name):
+        for i in range(int(doc.TextStyles.Count)):
+            style = doc.TextStyles.Item(i)
+            if str(style.Name).casefold() == name.casefold():
+                if float(style.Height) != 0.0:
+                    raise CadError("FIXED_TEXT_HEIGHT", "Use a variable-height text style (Height=0); fixed text height overrides dimension text height.", text_style=str(style.Name))
+                return str(style.Name)
+        raise CadError("TEXTSTYLE_NOT_FOUND", "Select an existing text style; no font/style is created.", text_style=name)
+
+    def _supported_dimstyle(self, doc, settings):
+        for key in ("scale_factor", "linear_scale_factor", "text_height"):
+            if not math.isfinite(float(settings[key])) or float(settings[key]) <= 0:
+                raise CadError("UNSUPPORTED_DIMSTYLE", "This version edits/applies only positive-scale, non-annotative aligned styles with positive text height.", setting=key)
+        self._text_style(doc, settings["text_style"])
+
+    @staticmethod
+    def _dim_settings_match(actual, wanted):
+        return all((str(actual[k]).casefold() == str(v).casefold() if k == "text_style"
+                    else close_enough(actual[k], v)) for k, v in wanted.items())
+
+    def _patch_dimension_settings(self, doc, e, settings):
+        patch = {key: value for key, value in settings.items() if value is not None}
+        if "text_style" in patch:
+            patch["text_style"] = self._text_style(doc, patch["text_style"])
+        merged = {**effective_settings(e), **patch}
+        self._supported_dimstyle(doc, merged)
+        # Property names originate ONLY from the closed whitelist.
+        for key, value in patch.items():
+            self.stage = "configure_dimension_style"
+            setattr(e, DIM_FIELDS[key][0], value)
+        e.Update()
+        actual = effective_settings(e)
+        if not self._dim_settings_match(actual, merged):
+            raise CadError("READBACK_FAILED", "Dimension-style patch did not read back as requested.")
+        return actual
+
+    def create_dimstyle(self, drawing_id, generation, name, units, base_style, settings):
+        b = self._bound(drawing_id, generation, True, units)
+        if any(str(b.doc.DimStyles.Item(i).Name).casefold() == name.casefold()
+               for i in range(int(b.doc.DimStyles.Count))):
+            raise CadError("DIMSTYLE_EXISTS", "Existing named styles are never overwritten by create.")
+        base = self._dimstyle(b.doc, base_style)
+        if settings.get("text_style") is not None:
+            self._text_style(b.doc, settings["text_style"])
+        context = self._dim_context(b.doc)
+        with self._temporary_dimension(b, base) as e:
+            # Do not silently convert annotative/non-positive-scale base styles.
+            self._supported_dimstyle(b.doc, effective_settings(e))
+            wanted = self._patch_dimension_settings(b.doc, e, settings)
+            self.stage = "create_dimstyle"
+            self.recovery["created_style_name"] = name
+            new = b.doc.DimStyles.Add(name)
+            self.known_handles.append(str(new.Handle))
+            new.CopyFrom(e)  # Copies named base PLUS only this temporary object's overrides.
+        with self._temporary_dimension(b, new) as check:
+            data = self._style_settings(new, check)
+        if not self._dim_settings_match(data["settings"], wanted) or context != self._dim_context(b.doc):
+            raise CadError("READBACK_FAILED", "New named style or document context differs from expected values.")
+        return {"style": data, "created": True, "base_style": str(base.Name), "saved": False}
+
+    def modify_dimstyle(self, drawing_id, generation, name, units, settings, expected_supported_fingerprint, confirm_shared_update):
+        if confirm_shared_update is not True:
+            raise CadError("CONFIRMATION_REQUIRED", "Confirm updating this shared named style.")
+        b = self._bound(drawing_id, generation, True, units)
+        style = self._dimstyle(b.doc, name)
+        if settings.get("text_style") is not None:
+            self._text_style(b.doc, settings["text_style"])
+        self.recovery["named_style_modified"] = False
+        with self._temporary_dimension(b, style) as e:
+            before = self._style_settings(style, e)
+            if before["supported_fingerprint"] != expected_supported_fingerprint:
+                raise CadError("DIMSTYLE_CHANGED", "Supported named-style settings changed; inspect again. No named style was modified.")
+            self._supported_dimstyle(b.doc, before["settings"])
+            wanted = self._patch_dimension_settings(b.doc, e, settings)
+        # Full native backup BEFORE modifying the target; retained for manual recovery.
+        self.stage = "backup_dimstyle"
+        backup_name = "MCP_BACKUP_" + uuid.uuid4().hex
+        self.recovery["backup_style_name"] = backup_name
+        backup = b.doc.DimStyles.Add(backup_name)
+        self.known_handles.append(str(backup.Handle))
+        backup.CopyFrom(style)
+        with self._temporary_dimension(b, backup) as check:
+            if not self._dim_settings_match(effective_settings(check), before["settings"]):
+                raise CadError("BACKUP_FAILED", "Native style backup did not match supported before-settings; target was not modified.")
+        self.recovery["backup_style_complete"] = True
+        with self._temporary_dimension(b, style) as e:
+            # A human edit between probes must not be silently lost.
+            if self._style_settings(style, e)["supported_fingerprint"] != expected_supported_fingerprint:
+                raise CadError("DIMSTYLE_CHANGED", "Style changed while preparing backup; target was not modified.")
+            self._patch_dimension_settings(b.doc, e, settings)
+            self.stage = "modify_dimstyle"
+            self.recovery["named_style_modified"] = "possibly"
+            style.CopyFrom(e)
+            self.recovery["named_style_modified"] = True
+        b.doc.Regen(1)
+        with self._temporary_dimension(b, style) as check:
+            data = self._style_settings(style, check)
+        if not self._dim_settings_match(data["settings"], wanted):
+            raise CadError("READBACK_FAILED", "Modified named style differs from requested settings.")
+        return {"before": before, "style": data, "backup_style_name": backup_name, "saved": False,
+                "note": "Shared style updated. References in all spaces can change; entity overrides and dimension-type child styles may mask some changes."}
+
+    def set_current_dimstyle(self, drawing_id, generation, name, confirm_reset_document_overrides):
+        if confirm_reset_document_overrides is not True:
+            raise CadError("CONFIRMATION_REQUIRED", "Confirm resetting document DIM overrides.")
+        b = self._bound(drawing_id, generation, True)
+        style = self._dimstyle(b.doc, name)
+        before = self._dim_context(b.doc)
+        self.recovery["supported_document_context_before"] = before
+        self.stage = "set_current_dimstyle"
+        b.doc.ActiveDimStyle = style
+        after = self._dim_context(b.doc)
+        if after["active_style"].casefold() != str(style.Name).casefold():
+            raise CadError("READBACK_FAILED", "Current named style did not switch.")
+        return {"before": before, **after, "saved": False,
+                "note": "Existing dimensions were not reassigned. Current document overrides may have been reset; only supported before/after fields are reported."}
+
+    def apply_dimstyle(self, drawing_id, generation, handle, expected_fingerprint, name, units, confirm_reset_entity_overrides):
+        if confirm_reset_entity_overrides is not True:
+            raise CadError("CONFIRMATION_REQUIRED", "Confirm possible reset of dimension entity overrides.")
+        b = self._bound(drawing_id, generation, True, units)
+        e, before = self._entity(b, handle, expected_fingerprint)
+        if before["type"] != "AcDbAlignedDimension":
+            raise CadError("UNSUPPORTED_ENTITY", "Style application currently supports model-space aligned dimensions only.")
+        if before.get("supported_plane") is False:
+            raise CadError("UNSUPPORTED_PLANE", "Aligned dimension must use WCS +Z normal.")
+        self._layer(b.doc, before["layer"])
+        style = self._dimstyle(b.doc, name)
+        with self._temporary_dimension(b, style) as check:
+            wanted = effective_settings(check)
+            self._supported_dimstyle(b.doc, wanted)
+        # The temporary probe performs several COM calls: recheck the entity after it.
+        e, before = self._entity(b, handle, expected_fingerprint)
+        self._layer(b.doc, before["layer"])
+        self.recovery["dimension_before"] = before
+        self.stage = "apply_dimstyle"
+        self.known_handles.append(str(e.Handle))
+        e.StyleName = str(style.Name)
+        e.Update()
+        data = self._entity(b, handle)[1]
+        if data["StyleName"].casefold() != str(style.Name).casefold() or not self._dim_settings_match(data["effective_settings"], wanted):
+            raise CadError("READBACK_FAILED", "Dimension style/effective supported settings did not match requested named style.")
+        return {"before": before, "entity": data, "saved": False,
+                "note": "Style reassigned; entity overrides can be reset by AutoCAD. Only the 12 supported effective settings were verified."}
+
     def create_layer(self, drawing_id, generation, name, style):
         b = self._bound(drawing_id, generation, True)
         layers = b.doc.Layers
@@ -391,11 +617,26 @@ class Backend:
             raise CadError("READBACK_FAILED", "Text readback mismatch; inspect the template's text style.")
         return result
 
-    def create_dimension(self, drawing_id, generation, units, layer, p1, p2, text_position):
+    def create_dimension(self, drawing_id, generation, units, layer, p1, p2, text_position, style_name=None):
         b, layer = self._geometry(drawing_id, generation, units, layer)
         a, c, p = self._point(p1), self._point(p2), self._point(text_position)
+        style = self._dimstyle(b.doc, style_name) if style_name is not None else None
+        wanted = None
+        if style is not None:
+            with self._temporary_dimension(b, style) as check:
+                wanted = effective_settings(check)
+                self._supported_dimstyle(b.doc, wanted)
         self.stage = "add_dimension"
-        return self._created(b, b.doc.ModelSpace.AddDimAligned(a, c, p), layer)
+        e = b.doc.ModelSpace.AddDimAligned(a, c, p)
+        self.known_handles.append(str(e.Handle))
+        if style is not None:
+            e.StyleName = str(style.Name)
+            e.Update()
+        result = self._created(b, e, layer)
+        if style is not None and (result["entity"]["StyleName"].casefold() != str(style.Name).casefold()
+                or not self._dim_settings_match(result["entity"]["effective_settings"], wanted)):
+            raise CadError("READBACK_FAILED", "Created dimension did not use the requested named style settings.")
+        return result
 
     def _hatch_boundary(self, b, reference):
         entity, data = self._entity(b, reference["handle"], reference["expected_fingerprint"])
