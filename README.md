@@ -1,6 +1,22 @@
-# AutoCAD 2024 MCP 源码分享包
+# AutoCAD 2024 + Codex MCP
 
 **v0.3.0 beta · Windows 本机部署 · Codex Desktop**
+
+## 把仓库地址发给 Agent，让它带你安装
+
+直接将下面的仓库地址复制给你在目标 Windows 电脑上使用的 Agent：
+
+```text
+https://github.com/wxg-cloud/autocad-2024-codex-mcp
+```
+
+**收到地址的 Agent：请先阅读 [AGENTS.md](AGENTS.md) 和 [AGENT_SETUP.md](AGENT_SETUP.md)，按任务书检查环境、申请必要授权、复用现有安装、完成配置与分层验收。不要重新开发，也不要直接运行实机绘图脚本。**
+
+Agent 会先检查 Windows、AutoCAD 2024、Python 与 Codex；安装依赖、修改配置前仍会询问。只有网页/云端权限的 Agent 无法直接控制你的本机 CAD，需要交接给目标 Windows 上能执行本地任务的 Agent。只发地址不等于后台自动安装成功。
+
+- 给 Agent 的入口：[安装接入任务书](AGENT_SETUP.md)。
+- 自己安装或排错：[完整安装说明](INSTALL.md)。
+- 只读环境体检：`py -3.12 -B scripts/doctor.py --json`；已有工程环境时使用 `.venv/Scripts/python.exe`。体检不安装、不启动 MCP/CAD、不写配置；WARN/SKIP 需要继续检查。
 
 这不是已安装的软件，也不是在线 MCP 地址。接收者需要在自己的电脑建立 Python 环境并配置 Codex Desktop。请先阅读 **[安装说明](INSTALL.md)**。本包不会自动安装软件、修改配置或启动 CAD。
 
@@ -13,7 +29,7 @@
 - 基础 20 个工具已在开发机完成真实 AutoCAD 和 MCP 验证；这不等于接收者电脑已通过验收。
 - 填充已通过代码、离线测试及 Codex 工具发现检查；**真实 AutoCAD 填充验收仍待完成**。此前尝试在 CAD 未启动时停止，未执行实际填充。请将该版本作为测试版，先在独立测试图上验证。
 - 新增 6 个标注样式工具：列出、检查、创建、修改、设为当前、应用到已有对齐标注；支持 12 项白名单参数，详见 [标注样式说明](docs/DIMSTYLES.md)。原有创建标注工具增加可选 style_name。标注样式已通过独立新图的真实 MCP + AutoCAD 2024 验收。
-- 包内核心离线测试 59 项（原有 33 + 标注样式 26）、Python 探针测试 6 项，共 65 项，不需要 CAD。离线通过不等于所有实机操作通过。
+- 包内 tests/ 离线测试 76 项（运行功能 59 + 安装体检 17）、Python 探针测试 6 项，共 82 项，不需要 CAD。离线通过不等于所有实机操作通过。
 - 更新部署后需要重启本地 MCP 进程；预期发现 27 个工具。重启后重新读取图纸绑定及指纹，不复用旧会话令牌。
 
 ## 安全边界
@@ -28,7 +44,9 @@
 ## 包内文件
 
 ```text
-README.md                 本说明
+README.md                 本说明与发给 Agent 的入口
+AGENTS.md                 公共 Agent 工作边界（不含开发机私有记忆）
+AGENT_SETUP.md            检查、授权、安装与分层验收任务书
 INSTALL.md                接收者安装、配置、验证与排错
 PRIVACY.md                分享范围、排除项与日志注意事项
 codex_mcp.example.toml     需替换绝对路径的配置示例
@@ -36,7 +54,7 @@ MANIFEST.json             每个载荷文件的 SHA-256 与大小
 requirements.txt
 run_server.py
 src/autocad_mcp/           现有服务源码
-scripts/                  注册、连接检查、实机验收脚本
+scripts/                  只读体检、注册、连接检查、实机验收脚本
 tests/                    核心离线测试
 examples/Python/          原有 COM 探针及离线测试
 docs/HATCH.md             填充支持范围与官方 API 依据

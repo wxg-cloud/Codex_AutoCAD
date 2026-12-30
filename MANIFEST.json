@@ -13,6 +13,16 @@
       "sha256": "eac2a48450f1ab9421c782db83394211edc45729f728e8cfb15f3956eeb1219f"
     },
     {
+      "path": "AGENT_SETUP.md",
+      "size": 8632,
+      "sha256": "ca20ccdf1385d3d99a58e5ef07f8d2ced9fa6c0db4bd123ff57c7b0366c43ba9"
+    },
+    {
+      "path": "AGENTS.md",
+      "size": 3185,
+      "sha256": "bb3631708814135b82a3a71e8b8a0cda0a5bf653a3c189cb5a9319fe7a126a98"
+    },
+    {
       "path": "codex_mcp.example.toml",
       "size": 459,
       "sha256": "d318bd0e909ff8d21b439c93ca36c714793ff5f5024b660c10156fab01559549"
@@ -39,18 +49,18 @@
     },
     {
       "path": "INSTALL.md",
-      "size": 9261,
-      "sha256": "dde79978998553eaf6eaa72d018beac3cdea2ed4be4d309815a130a3c29d8aec"
+      "size": 10311,
+      "sha256": "ff6cd6ae052fd448318413ab98e21690197a8af7b0f958c59014b5051df6dac4"
     },
     {
       "path": "PRIVACY.md",
-      "size": 2410,
-      "sha256": "f9eb0d19305aca1568c81c578afc9eb54adad04726964835cbdf0a5edaf8101e"
+      "size": 2837,
+      "sha256": "69fe285a477ff5d2940d373df609c83021707dcbed782f5d28bc0a6ddc5c6630"
     },
     {
       "path": "README.md",
-      "size": 4132,
-      "sha256": "d0c79fd4be95638828b73c7902684529277d0d0aebb06839889f19839f0bfd7f"
+      "size": 5388,
+      "sha256": "6fe22d5cf036262daa87de61fec4792e568bc1b62ced56eeb6126dbf16c43ca7"
     },
     {
       "path": "requirements.txt",
@@ -71,6 +81,11 @@
       "path": "scripts/dimstyle_smoke.py",
       "size": 9976,
       "sha256": "cb82e39431f847d0ab7284265ba5405c6c4e6392279193b729fa222285013559"
+    },
+    {
+      "path": "scripts/doctor.py",
+      "size": 7076,
+      "sha256": "f95559702a64efac96773c3885fab9f7ed58b832b9df1301863b9d495499d574"
     },
     {
       "path": "scripts/hatch_smoke.py",
@@ -143,6 +158,11 @@
       "sha256": "dd9a1a49b7f5657b401edf045bd80ab1b3f8171abf01aa6cef19e67435b643eb"
     },
     {
+      "path": "tests/test_doctor.py",
+      "size": 8856,
+      "sha256": "1f219610ffe891fd86f527ad5d5ddb34ba848dafcf7d6a1a0eda9a2ffa6a174b"
+    },
+    {
       "path": "tests/test_hatch.py",
       "size": 9643,
       "sha256": "bdcc06b7f6dadc67c5ddecd1153b904d974b52184813d464aeee902adf8cf644"
@@ -150,8 +170,10 @@
   ],
   "dimstyle_real_cad_acceptance": "passed_on_developer_machine_new_unsaved_drawing",
   "offline_tests": {
-    "core": 59,
+    "core": 76,
     "python_probe": 6,
-    "total": 65
-  }
+    "total": 82
+  },
+  "updated_utc": "2026-12-30T12:08:41.430543+00:00",
+  "offline_test_scope": "tests/: 59 runtime + 17 onboarding; examples/Python/: 6 probe tests. Not real-CAD acceptance."
 }

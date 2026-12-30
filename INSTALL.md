@@ -2,6 +2,20 @@
 
 适用于 **v0.3.0 beta**。这是接收者的安装指南，不表示你的电脑已经配置成功。全部命令在正常 Windows 桌面的 PowerShell 中运行，不是在 CAD 命令行中运行。
 
+## 先让 Agent 带你完成
+
+可以直接将仓库地址交给目标 Windows 上的 Agent。请 Agent 先读 [AGENTS.md](AGENTS.md) 与 [AGENT_SETUP.md](AGENT_SETUP.md)；本页提供其应复用的具体步骤，不需要再写一套安装程序。所有安装和配置变更仍须取得必要同意。
+
+已有工程先检查，不要重复创建。标准库体检（不启动 MCP/CAD、不改配置、不联网）：
+
+```powershell
+py -3.12 -B .\scripts\doctor.py --json
+# 若已有本工程的虚拟环境，优先用它检查依赖：
+& .\.venv\Scripts\python.exe -B .\scripts\doctor.py --json
+```
+
+体检默认只读解析用户 config.toml 的本服务注册情况，不输出配置正文；`--no-user-config` 可跳过。它不读取项目级配置，不能证明客户端已加载 MCP；没有 CLI 可以手动配置。退出码 0 仅代表没有 FAIL，WARN/SKIP 仍需处理。
+
 ## 1. 准备条件
 
 - Windows x64；本项目开发环境为 Windows 11。
@@ -41,7 +55,7 @@ py -3.12 -m venv .venv
 & .\.venv\Scripts\python.exe -B -m unittest discover -s examples/Python -v
 ```
 
-应列出 **27** 个工具（包括 `acad_create_hatch`），包内两组测试分别为 **59** 和 **6** 项。这些检查不启动 CAD、不连接真实图纸；测试在临时目录使用模拟对象，不能代替实机验收。
+应列出 **27** 个工具（包括 `acad_create_hatch`），包内两组测试分别为 **76** 和 **6** 项（tests/ 内含 59 项运行功能 + 17 项只读体检测试，合计 82）。这些检查不启动 CAD、不连接真实图纸；测试在临时目录使用模拟对象，不能代替实机验收。
 
 ## 4. 配置 Codex Desktop（两种方式选一种）
 
@@ -49,7 +63,7 @@ py -3.12 -m venv .venv
 
 ### A. 手动追加配置（不要求 PATH 中有 Codex CLI）
 
-1. 找到 Codex 用户配置，默认是 `~/.codex/config.toml`，其中 `~` 表示接收者自己的用户主目录。若设置了 `CODEX_HOME`，使用其对应的 `config.toml`。
+1. 先检查工程是否存在 `.codex/config.toml` 等配置覆盖，不要盲目修改多份配置。找到 Codex 用户配置，默认是 `~/.codex/config.toml`，其中 `~` 表示接收者自己的用户主目录。若设置了 `CODEX_HOME`，使用其对应的 `config.toml`。
 2. **先复制备份已有配置**；不要把整个文件替换成示例。若文件不存在，再建立它。
 3. 如果已有 `[mcp_servers.autocad2024]`，先检查原服务用途，不要重复添加 TOML 表或直接覆盖。
 4. 将 `codex_mcp.example.toml` 中的两个配置段追加进去，替换为自己的真实绝对路径：
@@ -141,4 +155,4 @@ Python 环境参考：[Python 3.12 venv 官方文档](https://docs.python.org/3.
 
 ## v0.3.0 标注样式更新
 
-本次增加 6 个样式工具，总数 27。原有核心 33 项与新增 26 项测试合计 59 项；另有 Python 探针 6 项。接口、限制及实机验收方法见 [DIMSTYLES.md](docs/DIMSTYLES.md)。更新源码后重启本地 MCP 进程；无需新增依赖。scripts/dimstyle_smoke.py 默认只做协议/输入检查，只有显式 --exercise 才会创建独立未保存测试图。不要在用户原图上测试写入。
+本次增加 6 个样式工具，总数 27。原有运行功能测试 33 项与标注样式 26 项合计 59 项；另有只读安装体检 17 项，所以 tests/ 共 76 项，再加 Python 探针 6 项，总计 82 项。安装体检不是新增 CAD 功能。接口、限制及实机验收方法见 [DIMSTYLES.md](docs/DIMSTYLES.md)。更新源码后重启本地 MCP 进程；无需新增依赖。scripts/dimstyle_smoke.py 默认只做协议/输入检查，只有显式 --exercise 才会创建独立未保存测试图。不要在用户原图上测试写入。
